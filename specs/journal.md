@@ -4,6 +4,11 @@ Ce qui a été fait, la date la plus récente en haut. Ce qui reste : [roadmap.m
 
 ## 29 décembre 2026
 
+- Lot 2 : `@fdw-kit/events` est livré selon son [design](design/events.md), avec son guide, le tutoriel « Enchaîner des pipelines avec des événements » et deux exemples vivants.
+  - Le jeton de profondeur est tranché : le listener le reçoit en second argument et émet avec lui ; il porte la suite des événements qui ont mené là.
+  - Une chaîne en échec le reste, même si un listener attrape l'erreur, comme dans `pipeline`.
+  - `events` ne dépend pas de `pipeline` : les événements s'enregistrent dans la valeur du pipeline, et `emitAll` les émet après le commit.
+  - La référence d'API est générée par package, sous `api/<package>`.
 - Le dépôt est créé : `pipeline` vient de `fdw-dnd5/kit/pipeline`, avec ses modifications non commitées ; son historique reste dans `fdw-dnd5`.
 - L'espace de travail (Nx, TypeScript, ESLint, Prettier, Vitest), la couverture, le CI et la documentation Starlight (guides, un tutoriel, la référence d'API) sont en place.
 - `pipeline` : `run` libère toujours son contexte. Après une erreur, ou un premier passage sans middleware, tout `run` suivant levait « Pipeline is already running ». `abort()` pendant un `run` ne fait plus planter celui-ci.

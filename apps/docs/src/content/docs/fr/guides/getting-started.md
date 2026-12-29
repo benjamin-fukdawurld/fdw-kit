@@ -30,5 +30,5 @@ npm run build
 Le créer sous `packages/<nom>`, sur le modèle de `packages/pipeline`, et
 l'ajouter aux références du `tsconfig.json` racine. Son `vitest.config.mts`
 utilise `coverage(import.meta.dirname)` : il entre donc de lui-même dans le
-tableau de couverture. Ajouter son `src/index.ts` aux `entryPoints` de
+tableau de couverture. Ajouter son nom aux `references` de
 `apps/docs/astro.config.mjs` pour obtenir sa référence d'API.

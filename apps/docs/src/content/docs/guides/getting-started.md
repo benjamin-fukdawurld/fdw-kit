@@ -29,5 +29,5 @@ npm run build
 Create it under `packages/<name>`, on the model of `packages/pipeline`, and add
 it to the references of the root `tsconfig.json`. Its `vitest.config.mts` uses
 `coverage(import.meta.dirname)`, so it enters the coverage table by itself. Add
-its `src/index.ts` to the `entryPoints` of `apps/docs/astro.config.mjs` to get
-its API reference.
+its name to the `references` of `apps/docs/astro.config.mjs` to get its API
+reference.

@@ -1,0 +1,34 @@
+---
+title: Enchaîner des pipelines avec des événements
+description: Réapprovisionner une boutique quand une vente laisse trop peu, puis arrêter une boucle.
+---
+
+import Example from '../../../../components/Example.astro';
+
+Une vente et une livraison sont deux actions distinctes : si la livraison
+échoue, la vente reste acquise. Chacune a son propre `run`, et un événement mène
+de l'une à l'autre.
+
+## Valider, puis émettre
+
+Un middleware enregistre `stock.low` dans la valeur. L'appelant adopte la
+nouvelle valeur, puis émet ce qui a été enregistré. Le listener lance la
+livraison, et émet à son tour avec son `token`.
+
+La seconde vente enregistre aussi `stock.low`, mais elle est refusée :
+l'événement est annulé avec le reste.
+
+<Example name="restock" />
+
+`emitAll` ne se résout qu'une fois la livraison terminée, d'où les 11 restants.
+
+## Arrêter une boucle
+
+Deux valeurs qui se mettent à jour l'une l'autre ne s'arrêtent jamais. Le jeton
+compte les événements qui découlent les uns des autres, et la chaîne échoue
+au-delà de `maxDepth`, en disant par où elle est passée. Une erreur dans un
+listener arrête aussi la chaîne.
+
+<Example name="loop" />
+
+Ensuite : toutes les règles, dans le [guide des événements](/fdw-kit/fr/guides/events/).

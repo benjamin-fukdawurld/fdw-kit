@@ -1,7 +1,9 @@
 import checkout from './checkout.js';
 import fallback from './fallback.js';
+import loop from './loop.js';
 import price from './price.js';
 import refused from './refused.js';
+import restock from './restock.js';
 
 /** What the live examples of the tutorials print. */
 async function output(run: (log: (line: string) => void) => Promise<void>) {
@@ -42,6 +44,28 @@ describe('the live examples', () => {
       'Rate unavailable, back to 100',
       'Price: 200',
       'Pipeline aborted: window closed',
+    ]);
+  });
+
+  it('restock: emits after the commit, and nothing when refused', async () => {
+    expect(await output(restock)).toEqual([
+      'Low stock: 1 left, ordering 10',
+      '10 received, because of stock.low > stock.received',
+      '4 sold, 11 left once everything is over',
+      '50 refused: stock.sold-out, no event',
+    ]);
+  });
+
+  it('loop: stops at the maximum depth, then at an error', async () => {
+    expect(await output(loop)).toEqual([
+      'left = 1',
+      'right = 1',
+      'left = 1',
+      'More than 3 chained events',
+      'Because of: left.changed > right.changed > left.changed > right.changed',
+      'left = 2',
+      'A listener of "right.changed" failed',
+      'Because of: left.changed > right.changed',
     ]);
   });
 });

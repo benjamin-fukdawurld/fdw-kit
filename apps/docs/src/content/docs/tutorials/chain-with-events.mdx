@@ -1,0 +1,32 @@
+---
+title: Chain pipelines with events
+description: Restock a shop when a sale leaves too little, then stop a loop.
+---
+
+import Example from '../../../components/Example.astro';
+
+A sale and a delivery are two separate actions: if the delivery fails, the sale
+still stands. Each one is its own run, and an event leads from one to the other.
+
+## Commit, then emit
+
+A middleware records `stock.low` in the value. The caller takes the new value,
+then emits what was recorded. The listener runs the delivery, and emits in turn
+with its `token`.
+
+The second sale also records `stock.low`, but it is refused: the event is undone
+with the rest.
+
+<Example name="restock" />
+
+`emitAll` only resolves once the delivery is over, hence the 11 left.
+
+## Stop a loop
+
+Two values that update each other never stop. The token counts the events that
+follow from one another, and the chain fails beyond `maxDepth`, saying which way
+it went. An error in a listener stops the chain as well.
+
+<Example name="loop" />
+
+Next: every rule, in the [guide of the events](/fdw-kit/guides/events/).

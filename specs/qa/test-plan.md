@@ -4,6 +4,11 @@ Ce qui est vérifié, package par package, et ce qui manque. La stratégie : [RE
 
 ## Les packages
 
+### `packages/events`
+
+- **Vérifié** : les listeners attendus un par un dans l'ordre d'abonnement (aussi par propriété), la désinscription, la liste figée au début d'un événement, les données copiées et gelées, les données refusées avant toute émission, la chaîne terminée avant le listener suivant, même non attendue, la première erreur qui arrête tout, même attrapée, le jeton utilisé deux fois à la fois ou trop tard, la profondeur maximale, les types des noms et des données.
+- **Manques** : l'exécution dans un navigateur.
+
 ### `packages/pipeline`
 
 - **Vérifié** : l'ordre, l'interruption sans `next()`, `next()` appelé deux fois, le middleware fautif dans l'erreur, la liste figée au début du `run`, `removeBySource`, les invariants, l'asynchronisme, le `run` relancé après une erreur, les pipelines imbriqués, les refus, `recover`, l'annulation par `AbortSignal`, l'entrée ni gelée ni modifiée, une exception dans un invariant ; par propriétés, l'ordre et le journal rejoué.
@@ -22,7 +27,8 @@ Ce qui est vérifié, package par package, et ce qui manque. La stratégie : [RE
 
 | Package           |   Lines | Branches | Functions | Statements |
 | ----------------- | ------: | -------: | --------: | ---------: |
-| apps/docs         | 100.0 % |   83.3 % |   100.0 % |     97.8 % |
+| apps/docs         | 100.0 % |   83.3 % |   100.0 % |     98.5 % |
+| packages/events   | 100.0 % |  100.0 % |   100.0 % |    100.0 % |
 | packages/pipeline |  99.2 % |   97.9 % |    98.5 % |     98.9 % |
 
 <!-- coverage:end -->
