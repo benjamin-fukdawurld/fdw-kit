@@ -1,0 +1,27 @@
+---
+title: A first pipeline
+description: Compute a price with independent rules, explain it, then refuse a bad one.
+---
+
+import Example from '../../../components/Example.astro';
+
+A price goes through a discount, then a tax. Neither rule knows the other: each
+is a middleware, and its `order` puts it in its place.
+
+## Compute and explain
+
+The tax is registered first, yet runs last. The journal says who changed what.
+
+<Example name="price" />
+
+## Refuse a bad result
+
+An invariant is checked once every middleware has run. When it returns a
+message, `run` rejects and nothing is applied.
+
+<Example name="refused" />
+
+`removeBySource` takes back everything a source registered: this is how an
+effect ends.
+
+Next: every option, in the [guide of the pipelines](/fdw-kit/guides/pipeline/).

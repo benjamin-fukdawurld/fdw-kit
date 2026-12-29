@@ -1,0 +1,29 @@
+---
+title: Un premier pipeline
+description: Calculer un prix avec des règles indépendantes, l'expliquer, puis en refuser un mauvais.
+---
+
+import Example from '../../../../components/Example.astro';
+
+Un prix passe par une remise, puis par une taxe. Aucune des deux règles ne
+connaît l'autre : chacune est un middleware, et son `order` la met à sa place.
+
+## Calculer et expliquer
+
+La taxe est enregistrée la première, et passe pourtant la dernière. Le journal
+dit qui a changé quoi.
+
+<Example name="price" />
+
+## Refuser un mauvais résultat
+
+Un invariant est vérifié une fois tous les middlewares passés. S'il renvoie un
+message, `run` échoue et rien n'est appliqué.
+
+<Example name="refused" />
+
+`removeBySource` retire tout ce qu'une source a posé : c'est ainsi qu'un effet
+prend fin.
+
+Ensuite : toutes les options, dans le [guide des
+pipelines](/fdw-kit/fr/guides/pipeline/).

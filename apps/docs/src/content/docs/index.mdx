@@ -1,0 +1,28 @@
+---
+title: fdw-kit
+description: Generic TypeScript building blocks, without any notion of game.
+template: splash
+hero:
+  tagline: Small, generic TypeScript building blocks with one clear responsibility each.
+  actions:
+    - text: Write a first pipeline
+      link: /fdw-kit/tutorials/first-pipeline/
+      icon: right-arrow
+    - text: Guides
+      link: /fdw-kit/guides/getting-started/
+      variant: minimal
+---
+
+## The packages
+
+| Package                                          | Role                                             | State   |
+| ------------------------------------------------ | ------------------------------------------------ | ------- |
+| [`@fdw-kit/pipeline`](/fdw-kit/guides/pipeline/) | Asynchronous, transactional middleware pipelines | Early   |
+| `@fdw-kit/events`                                | Typed events, chaining independent pipelines     | Planned |
+
+## The three layers
+
+`fdw-kit` is the lowest of three layers, each in its own repository:
+[fdw-dnd5](https://github.com/benjamin-fukdawurld/fdw-dnd5) (the D&D 5e rules)
+→ [fdw-tgk](https://github.com/benjamin-fukdawurld/fdw-tgk) (turn-based games)
+→ `fdw-kit`. It imports nothing from the other two.
