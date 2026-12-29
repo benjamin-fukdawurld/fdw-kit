@@ -4,6 +4,9 @@ Ce qui a été fait, la date la plus récente en haut. Ce qui reste : [roadmap.m
 
 ## 29 décembre 2026
 
+- **Lot 3, la publication de la documentation** : préparée, pas encore en ligne.
+  - Sur `main`, la CI publie sur GitHub Pages la documentation qu'elle vient de vérifier (job `publish`). Un push n'interrompt plus une CI de `main` en cours.
+  - `npm run docs:examples` clique sur chaque bouton « Exécuter » dans Chrome et compare avec la sortie de Node. Il pilote le Chrome de la machine (`playwright-core`), sans télécharger de navigateur.
 - La publication sur npm est déscopée pour l'instant. Seule la documentation sera publiée, sur GitHub Pages, une fois tout le reste terminé.
 - Lot 2 : `@fdw-kit/events` est livré selon son [design](design/events.md), avec son guide, le tutoriel « Enchaîner des pipelines avec des événements » et deux exemples vivants.
   - Le jeton de profondeur est tranché : le listener le reçoit en second argument et émet avec lui ; il porte la suite des événements qui ont mené là.

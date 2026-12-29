@@ -7,17 +7,16 @@ Ce qui est vérifié, package par package, et ce qui manque. La stratégie : [RE
 ### `packages/events`
 
 - **Vérifié** : les listeners attendus un par un dans l'ordre d'abonnement (aussi par propriété), la désinscription, la liste figée au début d'un événement, les données copiées et gelées, les données refusées avant toute émission, la chaîne terminée avant le listener suivant, même non attendue, la première erreur qui arrête tout, même attrapée, le jeton utilisé deux fois à la fois ou trop tard, la profondeur maximale, les types des noms et des données.
-- **Manques** : l'exécution dans un navigateur.
 
 ### `packages/pipeline`
 
 - **Vérifié** : l'ordre, l'interruption sans `next()`, `next()` appelé deux fois, le middleware fautif dans l'erreur, la liste figée au début du `run`, `removeBySource`, les invariants, l'asynchronisme, le `run` relancé après une erreur, les pipelines imbriqués, les refus, `recover`, l'annulation par `AbortSignal`, l'entrée ni gelée ni modifiée, une exception dans un invariant ; par propriétés, l'ordre et le journal rejoué.
-- **Manques** : l'exécution dans un navigateur.
 
 ### `apps/docs`
 
 - **Vérifié** : ce qu'affiche chaque exemple vivant des tutoriels (`src/examples/examples.spec.ts`).
-- **Manques** : le bouton « Exécuter » dans un navigateur.
+- **Vérifié dans Chrome** : le bouton « Exécuter » de chaque exemple, en anglais et en français, donc les packages que les exemples utilisent (`npm run docs:examples`).
+- **Manques** : les autres navigateurs.
 
 ## La couverture relevée
 
