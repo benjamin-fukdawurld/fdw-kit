@@ -4,6 +4,7 @@ Ce qui a été fait, la date la plus récente en haut. Ce qui reste : [roadmap.m
 
 ## 29 décembre 2026
 
+- La publication sur npm est déscopée pour l'instant. Seule la documentation sera publiée, sur GitHub Pages, une fois tout le reste terminé.
 - Lot 2 : `@fdw-kit/events` est livré selon son [design](design/events.md), avec son guide, le tutoriel « Enchaîner des pipelines avec des événements » et deux exemples vivants.
   - Le jeton de profondeur est tranché : le listener le reçoit en second argument et émet avec lui ; il porte la suite des événements qui ont mené là.
   - Une chaîne en échec le reste, même si un listener attrape l'erreur, comme dans `pipeline`.
