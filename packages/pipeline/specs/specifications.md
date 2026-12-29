@@ -1,6 +1,6 @@
 # Cahier des charges : `@fdw-kit/pipeline`
 
-Statut : v1, à valider. L'implémentation est écrite par Ben, puis soumise à audit.
+Statut : v1, implémentée ; décisions du §7 à valider.
 
 Organisation des packages (décision du 2026-12-13) :
 
@@ -25,36 +25,30 @@ Un pipeline correspond à _une_ action du jeu (attaque, jet de sauvegarde, soin�
 - **Brouillon et journal** : les modifications se font sur un brouillon ; chaque `update` ajoute une entrée au journal (patches, label, source, order).
 - **Résultat** : le pipeline ne modifie jamais le contexte d'entrée. Il renvoie le nouveau contexte et le journal ; l'appelant décide de l'adopter.
 
-## 3. API publique (à affiner par l'implémentation)
+## 3. API publique
+
+La référence d'API est générée depuis [types.ts](../src/lib/types.ts). En résumé :
 
 ```ts
-type Next = () => Promise<void>;
-type Middleware<C> = (ctx: PipelineCtx<C>, next: Next) => Promise<void>;
-
-interface Registration {
-  order: number; // plus petit = exécuté en premier
-  source?: unknown; // identité de l'effet qui a posé le middleware
-  label?: string; // lisible humain, pour le journal et les erreurs
-}
-
-interface PipelineCtx<C> {
-  readonly value: Readonly<C>; // état courant (lecture seule)
-  update(label: string, fn: (draft: C) => void): void;
-}
-
-interface RunResult<C> {
-  value: C; // nouveau contexte validé
-  journal: readonly JournalEntry[];
-}
-
-interface Pipeline<C> {
-  use(mw: Middleware<C>, reg: Registration): () => void; // renvoie la désinscription
+class Pipeline<C, R extends Refusal = never> {
+  use(config: MiddlewareConfig<C, R>): () => void; // renvoie la désinscription
+  remove(config: MiddlewareConfig<C, R>): number;
   removeBySource(source: unknown): number; // renvoie le nombre retiré
-  run(
-    initial: C,
-    opts?: { invariants?: Invariant<C>[] },
-  ): Promise<RunResult<C>>;
+  run(input: C, options?: RunOptions<C>): Promise<RunResult<C, R>>;
 }
+
+interface IMiddlewareContext<C, R> {
+  readonly value: Readonly<C>;
+  readonly journal: Journal;
+  readonly signal: AbortSignal | undefined;
+  update(fn: (draft: Draft<C>) => void): void;
+  next(): Promise<void>;
+  refuse(reason: R): never;
+  run(pipeline, select, options?): Promise<RunResult<D, S>>; // imbriqué
+  recover(fn, handler): Promise<T>;
+}
+
+function replay<C>(input: C, journal: Journal): C;
 ```
 
 ## 4. Exigences fonctionnelles
@@ -68,12 +62,12 @@ interface Pipeline<C> {
 - F5. `run` ne se résout qu'une fois toute la chaîne terminée. Une promesse `next()` non attendue ne doit jamais produire de rejet silencieux.
 - F6. La liste des middlewares est figée au début de `run` (snapshot). Un `use` ou une désinscription pendant l'exécution n'affecte que les `run` suivants.
 - F7. `removeBySource` retire tous les middlewares posés par une source ; la désinscription individuelle est idempotente.
-- F8. Un `run` peut être appelé depuis un middleware (pipeline imbriqué, voir question Q1).
+- F8. Un `run` peut être appelé depuis un middleware (pipeline imbriqué, voir Q1).
 
 **Contexte et journal**
 
 - F9. Le contexte d'entrée n'est jamais muté. Le résultat est un nouvel objet.
-- F10. Toute modification passe par `ctx.update(label, fn)`, qui opère sur un brouillon.
+- F10. Toute modification passe par `ctx.update(fn)`, qui opère sur un brouillon.
 - F11. Chaque `update` produit une entrée de journal : patches, label, source et order du middleware appelant.
 - F12. Le journal permet de rejouer les modifications sur le contexte d'entrée et d'obtenir le même résultat.
 - F13. Le brouillon n'est validé qu'au succès complet du pipeline (transaction).
@@ -118,13 +112,16 @@ Limite : une chaîne linéaire ne remplace pas un graphe de dépendances (régé
 9. Asynchronisme : un middleware qui attend une promesse retardée est bien attendu.
 10. Propriété (fast-check) : pour des listes aléatoires de middlewares, l'exécution suit toujours l'ordre trié stable.
 
-## 7. Questions ouvertes (à trancher avant ou pendant l'implémentation)
+## 7. Décisions (29 décembre 2026)
 
-- **Q1. Pipelines imbriqués** : un `run` interne dans un middleware (ex. un jet de sauvegarde au milieu d'une attaque) doit-il partager le brouillon du parent, avec ses patches fusionnés dans le journal parent (atomique), ou être indépendant ? Recommandation : partagé et atomique.
-- **Q2. Annulation** : faut-il un `AbortSignal` (ex. le joueur ferme la partie pendant qu'une réaction est attendue, ou, hors jeu, un nouveau changement pendant une régénération CAD) ? Recommandation : oui, simple signal transmis dans le contexte du pipeline.
-- **Q3. Constantes d'ordre** : fournir un helper `defineOrders({...})` dans le package, ou laisser chaque pipeline définir ses constantes ? Recommandation : un helper très fin, juste pour le typage.
-- **Q4. Immer** : le contexte peut contenir des instances de classes ; Immer les ignore par défaut. Imposer des contextes en objets simples ? Recommandation : oui, cohérent aussi avec les usages hors jeu où seuls des identifiants circulent entre threads.
+- **Q1. Pipelines imbriqués** : partagés et atomiques, par `ctx.run(pipeline, select)`. L'appel est explicite, car rien dans le navigateur ne permet de retrouver le parent d'un `pipeline.run()`, qui reste donc indépendant. `select` désigne la partie de la valeur du parent sur laquelle travaille l'enfant. Un refus n'annule que l'enfant ; une erreur fait échouer le tout. Les invariants de l'enfant sont vérifiés à sa fin.
+- **Q2. Annulation** : un `AbortSignal`, transmis dans `ctx.signal`. Le `run` échoue aussitôt avec une `PipelineAbortError`, sans attendre le middleware en cours, qui peut ne jamais finir (exception à F5) ; ce middleware ne peut plus rien modifier.
+- **Q3. Constantes d'ordre** : `defineOrders`, avec `before` et `after`.
+- **Q4. Immer** : objets simples et tableaux seulement, le reste est refusé. L'entrée est copiée, et l'instance d'Immer est propre au package.
+- **Refus** : `ctx.refuse({ code, detail })` donne un résultat `failure`. Les refus possibles sont déclarés par le type `R` ; sans eux, le résultat est toujours un `success`.
+- **F10** : `update(fn)` ne prend pas de label ; le journal reprend celui du middleware.
+- **F16** : `recover` est une méthode du contexte, car il doit annuler ce qui a changé depuis son appel. Il ne récupère ni un refus, ni une annulation. Attraper soi-même le rejet de `next()` ne récupère rien.
 
-## 8. Livrables attendus pour l'audit
+## 8. Livrables
 
-Code source du package, tests, un README d'une page (concepts, exemple minimal avec Shield), et la liste des décisions prises sur Q1 à Q4.
+Le code, les tests, le guide et les tutoriels de `apps/docs`.

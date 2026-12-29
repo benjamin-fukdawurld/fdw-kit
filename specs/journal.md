@@ -8,3 +8,12 @@ Ce qui a été fait, la date la plus récente en haut. Ce qui reste : [roadmap.m
 - L'espace de travail (Nx, TypeScript, ESLint, Prettier, Vitest), la couverture, le CI et la documentation Starlight (guides, un tutoriel, la référence d'API) sont en place.
 - `pipeline` : `run` libère toujours son contexte. Après une erreur, ou un premier passage sans middleware, tout `run` suivant levait « Pipeline is already running ». `abort()` pendant un `run` ne fait plus planter celui-ci.
 - `pipeline` : `defineOrders`, `before`, `after`, les erreurs et les types sont exportés ; sans eux, aucun `order` ne pouvait être construit hors du package.
+- `pipeline` est terminé selon sa [spécification](../packages/pipeline/specs/specifications.md), qui dit les décisions prises :
+  - les pipelines imbriqués (`ctx.run`) partagent la transaction et le journal de leur parent ;
+  - `ctx.refuse` donne un résultat `failure` typé ; `ctx.recover` récupère une erreur et annule ce qu'elle laissait ;
+  - un `AbortSignal` remplace `Pipeline.abort()`, qui faisait réussir un `run` interrompu ;
+  - l'entrée est copiée au lieu d'être gelée ; une instance de classe, une `Map` ou une `Date` est refusée ;
+  - le journal ne garde plus la fonction du middleware, et `replay` le rejoue ;
+  - Immer n'apparaît plus dans les types publics, ni `any` ; `DeepReadonly` est retiré.
+- `pipeline` : un `next()` non attendu ne provoque plus de rejet non géré ; la première erreur d'un `run` l'emporte sur les suivantes ; désinscrire deux fois un middleware enregistré deux fois n'en retire qu'un.
+- Un second tutoriel, « Refuser, imbriquer, récupérer », et des tests de propriété avec fast-check.

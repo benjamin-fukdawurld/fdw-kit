@@ -1,31 +1,9 @@
-import { DeepReadonly, JournalEntry, MiddlewareConfig } from './types.js';
+import type { Journal, MiddlewareConfig, Refusal } from './types.js';
 
-export class MiddlewareError<C> extends Error {
-  readonly source: MiddlewareConfig<C>;
-  readonly journal: DeepReadonly<JournalEntry<C>[]>;
-
-  constructor(
-    message: string,
-    {
-      source,
-      journal,
-      cause,
-    }: {
-      source: MiddlewareConfig<C>;
-      journal: DeepReadonly<JournalEntry<C>[]>;
-      cause?: unknown;
-    },
-  ) {
-    super(message, { cause });
-    this.name = 'MiddlewareError';
-    this.source = source;
-    this.journal = journal;
-  }
-}
-
+/** A middleware threw (see `cause`), or misused its context. */
 export class PipelineError<C> extends Error {
-  readonly source?: MiddlewareConfig<C>;
-  readonly journal: DeepReadonly<JournalEntry<C>[]>;
+  readonly source?: MiddlewareConfig<C, Refusal>;
+  readonly journal: Journal;
 
   constructor(
     message: string,
@@ -34,8 +12,8 @@ export class PipelineError<C> extends Error {
       journal,
       cause,
     }: {
-      source?: MiddlewareConfig<C>;
-      journal: DeepReadonly<JournalEntry<C>[]>;
+      source?: MiddlewareConfig<C, Refusal>;
+      journal: Journal;
       cause?: unknown;
     },
   ) {
@@ -46,18 +24,51 @@ export class PipelineError<C> extends Error {
   }
 }
 
-export class InvariantViolationError<C> extends Error {
-  readonly journal: DeepReadonly<JournalEntry<C>[]>;
+/** The function given to `update` threw. */
+export class MiddlewareError<C> extends Error {
+  readonly source: MiddlewareConfig<C, Refusal>;
+  readonly journal: Journal;
 
   constructor(
     message: string,
     {
+      source,
       journal,
       cause,
-    }: { journal: DeepReadonly<JournalEntry<C>[]>; cause?: unknown },
+    }: {
+      source: MiddlewareConfig<C, Refusal>;
+      journal: Journal;
+      cause?: unknown;
+    },
+  ) {
+    super(message, { cause });
+    this.name = 'MiddlewareError';
+    this.source = source;
+    this.journal = journal;
+  }
+}
+
+/** An invariant refused the final value, or threw (see `cause`). */
+export class InvariantViolationError extends Error {
+  readonly journal: Journal;
+
+  constructor(
+    message: string,
+    { journal, cause }: { journal: Journal; cause?: unknown },
   ) {
     super(message, { cause });
     this.name = 'InvariantViolationError';
+    this.journal = journal;
+  }
+}
+
+/** The signal of the run was aborted; `cause` is its reason. */
+export class PipelineAbortError extends Error {
+  readonly journal: Journal;
+
+  constructor({ journal, cause }: { journal: Journal; cause?: unknown }) {
+    super('Pipeline aborted', { cause });
+    this.name = 'PipelineAbortError';
     this.journal = journal;
   }
 }

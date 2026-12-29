@@ -6,8 +6,8 @@ Ce qui est vérifié, package par package, et ce qui manque. La stratégie : [RE
 
 ### `packages/pipeline`
 
-- **Vérifié** : l'ordre, l'interruption sans `next()`, `next()` appelé deux fois, le middleware fautif dans l'erreur, la liste figée au début du `run`, `removeBySource`, les invariants, l'asynchronisme, le `run` relancé après une erreur, refusé pendant un autre, interrompu par `abort()`.
-- **Manques** : rejouer le journal, l'ordre par propriétés, une exception dans un invariant.
+- **Vérifié** : l'ordre, l'interruption sans `next()`, `next()` appelé deux fois, le middleware fautif dans l'erreur, la liste figée au début du `run`, `removeBySource`, les invariants, l'asynchronisme, le `run` relancé après une erreur, les pipelines imbriqués, les refus, `recover`, l'annulation par `AbortSignal`, l'entrée ni gelée ni modifiée, une exception dans un invariant ; par propriétés, l'ordre et le journal rejoué.
+- **Manques** : l'exécution dans un navigateur.
 
 ### `apps/docs`
 
@@ -22,7 +22,7 @@ Ce qui est vérifié, package par package, et ce qui manque. La stratégie : [RE
 
 | Package           |   Lines | Branches | Functions | Statements |
 | ----------------- | ------: | -------: | --------: | ---------: |
-| apps/docs         | 100.0 % |   75.0 % |   100.0 % |     97.2 % |
-| packages/pipeline |  89.3 % |   83.6 % |    88.9 % |     88.3 % |
+| apps/docs         | 100.0 % |   83.3 % |   100.0 % |     97.8 % |
+| packages/pipeline |  99.2 % |   97.9 % |    98.5 % |     98.9 % |
 
 <!-- coverage:end -->

@@ -1,26 +1,27 @@
-import { enablePatches, produce } from 'immer';
-import {
-  Invariant,
-  JournalEntry,
+import { PipelineError } from './errors.js';
+import { execute } from './execution.js';
+import { Transaction } from './transaction.js';
+import type {
   MiddlewareConfig,
-  DeepReadonly,
+  Refusal,
+  RunOptions,
+  RunResult,
 } from './types.js';
-import { PipelineContext } from './PipelineContext.js';
-import { MiddlewareContext } from './MiddlewareContext.js';
-import { PipelineValidator } from './PipelineValidator.js';
-import { MiddlewareError, PipelineError } from './errors.js';
 
-enablePatches();
+/**
+ * Carries out one action on a value of type `C`, which independent
+ * middlewares read and change. `R` is the union of the refusals they may
+ * give; without it, a run either succeeds or throws.
+ */
+export class Pipeline<C, R extends Refusal = never> {
+  private _middlewares: MiddlewareConfig<C, R>[] = [];
 
-export class Pipeline<C> {
-  private _middlewares: MiddlewareConfig<C>[] = [];
-  private _context?: PipelineContext<C>;
-
-  get middlewares(): Readonly<MiddlewareConfig<C>[]> {
+  get middlewares(): readonly MiddlewareConfig<C, R>[] {
     return this._middlewares;
   }
 
-  use(params: MiddlewareConfig<C>): () => void {
+  /** Registers a middleware; returns the function that removes it. */
+  use(params: MiddlewareConfig<C, R>): () => void {
     let index = 0;
     while (
       index < this._middlewares.length &&
@@ -29,132 +30,48 @@ export class Pipeline<C> {
       index++;
     }
     this._middlewares.splice(index, 0, params);
+
+    let registered = true;
     return () => {
-      const index = this._middlewares.findIndex((m) => m === params);
-      if (index !== -1) {
+      const index = this._middlewares.indexOf(params);
+      if (registered && index !== -1) {
         this._middlewares.splice(index, 1);
       }
+      registered = false;
     };
   }
 
-  abort(): PipelineContext<C> | undefined {
-    if (!this._context) {
-      return this._context;
-    }
-
-    this._context.abort();
-    const context = this._context;
-    this._context = undefined;
-    return context;
-  }
-
-  remove(params: MiddlewareConfig<C>): number {
+  remove(params: MiddlewareConfig<C, R>): number {
     const initialLength = this._middlewares.length;
     this._middlewares = this._middlewares.filter((m) => m !== params);
     return initialLength - this._middlewares.length;
   }
 
+  /** Removes everything a source registered; returns how many. */
   removeBySource(source: unknown): number {
     const initialLength = this._middlewares.length;
     this._middlewares = this._middlewares.filter((m) => m.source !== source);
     return initialLength - this._middlewares.length;
   }
 
+  /**
+   * Runs the middlewares on a copy of `input`, which is left untouched.
+   *
+   * Called from a middleware, this run is independent of the current one; to
+   * share its transaction, use the `run` of the context.
+   */
   async run(
-    context: C,
-    options?: { invariants?: Invariant<C>[] },
-  ): Promise<{ value: C; journal: DeepReadonly<JournalEntry<C>[]> }> {
-    if (this._context) {
-      throw new PipelineError('Pipeline is already running', {
-        source: undefined,
-        journal: this._context.journal,
-      });
-    }
-
-    const running = new PipelineContext<C>(context);
-    this._context = running;
+    input: C,
+    { invariants, signal }: RunOptions<C> = {},
+  ): Promise<RunResult<C, R>> {
+    let tx: Transaction;
     try {
-      return await this.execute(context, running, options?.invariants ?? []);
-    } finally {
-      // Whatever the outcome, the pipeline can run again.
-      if (this._context === running) {
-        this._context = undefined;
-      }
+      tx = new Transaction(input, signal);
+    } catch (cause) {
+      throw new PipelineError<C>('Invalid input', { journal: [], cause });
     }
-  }
-
-  private async execute(
-    context: C,
-    running: PipelineContext<C>,
-    invariants: Invariant<C>[],
-  ): Promise<{ value: C; journal: DeepReadonly<JournalEntry<C>[]> }> {
-    const validator = new PipelineValidator<C>(invariants, running);
-
-    if (this._middlewares.length === 0) {
-      const value = produce(context, () => undefined);
-
-      validator.validate(context, running.journal);
-      return { value, journal: running.journal };
-    }
-
-    const middlewares = [...this._middlewares];
-    const dispatch = async (index: number) => {
-      if (running.failure) {
-        throw running.failure;
-      }
-
-      if (!running.open || index >= middlewares.length) {
-        return;
-      }
-
-      try {
-        const mw = middlewares[index];
-        const mwCtx = new MiddlewareContext<C>({
-          index,
-          mw,
-          ctx: running,
-          dispatch,
-        });
-
-        await mw.middleware(mwCtx);
-        await mwCtx.completed;
-        if (running.failure) {
-          throw running.failure;
-        }
-
-        if (!running.open) {
-          return;
-        }
-      } catch (e) {
-        if (e != running.failure) {
-          if (e instanceof PipelineError || e instanceof MiddlewareError) {
-            running.fail(e);
-          } else {
-            running.fail(
-              new PipelineError(`Middleware failed`, {
-                source: middlewares[index],
-                cause: e instanceof Error ? e : new Error(String(e)),
-                journal: running.journal,
-              }),
-            );
-          }
-        } else {
-          throw e;
-        }
-      }
-    };
-
-    await dispatch(0);
-    if (running.failure) {
-      throw running.failure;
-    }
-
-    if (!running.open) {
-      return { value: running.value, journal: running.journal };
-    }
-
-    validator.validate(running.value, running.journal);
-
-    return { value: running.value, journal: running.journal };
+    return tx.settle(() =>
+      execute<C, R>(tx, this._middlewares, (root) => root as C, invariants),
+    );
   }
 }

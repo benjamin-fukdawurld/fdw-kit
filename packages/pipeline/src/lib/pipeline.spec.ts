@@ -1,7 +1,6 @@
-import { type Draft } from 'immer';
 import { after, before, defineOrders } from './order.js';
 import { Pipeline } from './pipeline.js';
-import { MiddlewareConfig } from './types.js';
+import { Draft, MiddlewareConfig } from './types.js';
 import {
   PipelineError,
   MiddlewareError,
@@ -355,10 +354,8 @@ describe('pipeline', () => {
       await pipeline.run(context, { invariants: [invariant] });
     } catch (e) {
       expect(e).toBeInstanceOf(InvariantViolationError);
-      expect(
-        (e as InvariantViolationError<{ value: number }>).journal,
-      ).toHaveLength(1);
-      expect((e as InvariantViolationError<{ value: number }>).message).toBe(
+      expect((e as InvariantViolationError).journal).toHaveLength(1);
+      expect((e as InvariantViolationError).message).toBe(
         'Invariant violated: Value must be 1',
       );
     }
@@ -417,40 +414,5 @@ describe('pipeline', () => {
       { invariants: [invariant] },
     );
     expect(result.value).toEqual({ value: 1 });
-  });
-
-  it('should refuse to run while it is already running', async () => {
-    const pipeline = new Pipeline<{ value: number }>();
-    pipeline.use({
-      middleware: async (ctx) => {
-        await expect(pipeline.run({ value: 1 })).rejects.toThrow(
-          'Pipeline is already running',
-        );
-        await ctx.next();
-      },
-      source: 'a',
-      order: order.first,
-    });
-
-    const result = await pipeline.run({ value: 0 });
-    expect(result.value).toEqual({ value: 0 });
-  });
-
-  it('should stop calling middlewares once aborted', async () => {
-    const pipeline = new Pipeline<{ value: number }>();
-    const second = vi.fn(async () => undefined);
-    pipeline.use({
-      middleware: async (ctx) => {
-        expect(pipeline.abort()?.aborted).toBe(true);
-        await ctx.next();
-      },
-      source: 'a',
-      order: order.first,
-    });
-    pipeline.use({ middleware: second, source: 'b', order: order.second });
-
-    await pipeline.run({ value: 0 });
-    expect(second).not.toHaveBeenCalled();
-    expect(pipeline.abort()).toBeUndefined();
   });
 });

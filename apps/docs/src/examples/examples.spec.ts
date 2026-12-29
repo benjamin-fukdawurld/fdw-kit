@@ -1,3 +1,5 @@
+import checkout from './checkout.js';
+import fallback from './fallback.js';
 import price from './price.js';
 import refused from './refused.js';
 
@@ -24,6 +26,22 @@ describe('the live examples', () => {
       'Because of: Voucher',
       'Input, untouched: 100',
       'Without the voucher: 100',
+    ]);
+  });
+
+  it('checkout: reserves in the same transaction, or refuses', async () => {
+    expect(await output(checkout)).toEqual([
+      '2 bought for 20, 1 left',
+      'Because of: Reserve 2, Price',
+      '5 refused: stock.sold-out, 2 missing',
+    ]);
+  });
+
+  it('fallback: recovers from an error, then gives up on abort', async () => {
+    expect(await output(fallback)).toEqual([
+      'Rate unavailable, back to 100',
+      'Price: 200',
+      'Pipeline aborted: window closed',
     ]);
   });
 });

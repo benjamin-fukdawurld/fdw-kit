@@ -1,0 +1,31 @@
+---
+title: Refuser, imbriquer, récupérer
+description: Réserver un stock au sein d'un achat, le refuser, puis récupérer d'une erreur et annuler une exécution.
+---
+
+import Example from '../../../../components/Example.astro';
+
+Après [un premier pipeline](/fdw-kit/fr/tutorials/first-pipeline/), voici que
+faire quand tout ne se passe pas comme prévu.
+
+## Imbriquer et refuser
+
+Acheter réserve un stock. La réservation est un pipeline à part, que l'achat
+exécute sur une partie du panier : une seule transaction, un seul journal.
+
+Quand le stock manque, la réservation **refuse** : c'est un résultat, avec un
+code et un détail typé. L'achat pourrait proposer autre chose ; il refuse à son
+tour, et rien n'est appliqué.
+
+<Example name="checkout" />
+
+## Récupérer et annuler
+
+Une erreur arrête tout, sauf si un middleware a choisi de récupérer : ce qui
+avait changé est annulé, et la solution de repli prend le relais. Ensuite, une
+approbation ne vient jamais : un `AbortSignal` met fin à l'exécution.
+
+<Example name="fallback" />
+
+Toutes les règles sont dans le [guide des
+pipelines](/fdw-kit/fr/guides/pipeline/).

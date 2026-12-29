@@ -1,0 +1,30 @@
+---
+title: Refuse, nest, recover
+description: Reserve a stock within a purchase, refuse it, then recover from an error and cancel a run.
+---
+
+import Example from '../../../components/Example.astro';
+
+After [a first pipeline](/fdw-kit/tutorials/first-pipeline/), here is what to do
+when things do not go as planned.
+
+## Nest and refuse
+
+Buying reserves a stock. The reservation is a pipeline of its own, run by the
+purchase on a part of the cart: one transaction, one journal.
+
+When the stock runs out, the reservation **refuses**: this is a result, with a
+code and a typed detail. The purchase could offer something else; it refuses in
+turn, and nothing is applied.
+
+<Example name="checkout" />
+
+## Recover and cancel
+
+An error stops everything, unless a middleware chose to recover: what had been
+changed is undone, and the fallback takes over. Then, an approval never comes:
+an `AbortSignal` ends the run.
+
+<Example name="fallback" />
+
+Every rule is in the [guide of the pipelines](/fdw-kit/guides/pipeline/).
